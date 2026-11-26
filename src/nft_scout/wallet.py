@@ -16,7 +16,7 @@ import time
 
 import httpx
 
-from . import bids, notify, opensea, store
+from . import bids, notify, offers, opensea, store
 from .analyze import coll_info, log, parallel
 
 OBJKT = "https://data.objkt.com/v3/graphql"
@@ -251,6 +251,17 @@ def check(cfg: dict | None = None) -> list[dict]:
             pings += bids.check(wallet, st)      # bids / offers / sales on any venue the wallet listed on
         except Exception as e:                   # never lose the OpenSea / Tezos pings over it
             log(f"wallet bids: {e}")
+        try:                                     # offers on works that are not listed (SuperRare ...), 26 Nov 2026
+            own, shared = set(), set()
+            for slug, m in _my_slugs(cfg, wallet).items():
+                info = coll_info(slug) or {}
+                if info.get("chain") == "ethereum" and (info.get("owner") == wallet or m["mute_mints"]):
+                    own.add(info["contract"])
+            shared = {(c, t) for c, t in _my_tokens(wallet) if c not in own}
+            extra = {c.lower() for c in cfg.get("offer_contracts", [])}
+            pings += offers.check(wallet, st, own, shared, extra, cfg.get("min_offer_eth", 0))
+        except Exception as e:
+            log(f"wallet offers: {e}")
     if tz:
         try:
             tzp, st["tz_cursor"] = _tz_pings(tz, st.get("tz_cursor"))
