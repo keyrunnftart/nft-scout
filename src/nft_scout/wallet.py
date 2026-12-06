@@ -66,7 +66,8 @@ def _my_slugs(cfg: dict, wallet: str) -> dict[str, dict]:
     for mc in cfg.get("my_contracts", []):
         d = opensea.get(f"chain/{mc['chain']}/contract/{mc['address'].lower()}", ttl=86400)
         if d.get("collection"):
-            out[d["collection"]] = {"mute_mints": bool(mc.get("mute_mints")), "own": True}   # collab contracts in another wallet count as own
+            out[d["collection"]] = {"mute_mints": bool(mc.get("mute_mints")), "own": True,   # collab contracts in another wallet count as own
+                                     "tokens": {str(t) for t in mc.get("tokens") or []}}  # optional: only these token ids
     return out
 
 
@@ -117,6 +118,8 @@ def _os_pings(cfg: dict, wallet: str, since: int) -> tuple[list[tuple[str, str, 
         own_contract = info.get("owner") == wallet or slugs[slug].get("own", False)   # my_contracts count as own
         for kind, e in evs:
             nft = e.get("nft") or e.get("asset") or {}
+            if slugs[slug].get("tokens") and str(nft.get("identifier")) not in slugs[slug]["tokens"]:
+                continue                         # watched collab collection: only our token(s)
             if not own_contract:
                 mine = _my_tokens(wallet) if mine is None else mine
                 if ((nft.get("contract") or "").lower(), str(nft.get("identifier"))) not in mine:
