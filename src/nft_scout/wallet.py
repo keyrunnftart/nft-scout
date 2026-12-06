@@ -66,7 +66,7 @@ def _my_slugs(cfg: dict, wallet: str) -> dict[str, dict]:
     for mc in cfg.get("my_contracts", []):
         d = opensea.get(f"chain/{mc['chain']}/contract/{mc['address'].lower()}", ttl=86400)
         if d.get("collection"):
-            out[d["collection"]] = {"mute_mints": bool(mc.get("mute_mints"))}
+            out[d["collection"]] = {"mute_mints": bool(mc.get("mute_mints")), "own": True}   # collab contracts in another wallet count as own
     return out
 
 
@@ -114,7 +114,7 @@ def _os_pings(cfg: dict, wallet: str, since: int) -> tuple[list[tuple[str, str, 
             complete = False                 # rate-limited: re-read this window next tick
             continue
         info = coll_info(slug) or {}
-        own_contract = info.get("owner") == wallet or slugs[slug]["mute_mints"]   # my_contracts count as own
+        own_contract = info.get("owner") == wallet or slugs[slug].get("own", False)   # my_contracts count as own
         for kind, e in evs:
             nft = e.get("nft") or e.get("asset") or {}
             if not own_contract:
