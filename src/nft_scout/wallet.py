@@ -7,7 +7,8 @@ Sources, each with its own cursor in data/wallet_state.json (the first run only 
   venues OpenSea doesn't trade (SuperRare, Foundation, KnownOrigin, Manifold ...).
 - bids.py (ETH + Base): wallet-first; venues and listings learned from the wallet's own listing txs, their bids,
   offers and sales read from chain logs (SuperRare, Transient, Foundation, Manifold, networked.art ... no list).
-- Tezos: objkt events on tokens the tz address created (sales, offer accepts, auction create/bid/settle)."""
+- Tezos: objkt events on tokens the tz address created (sales, offer accepts, auction create/bid/settle).
+- Solana (solana.py): others' txs on own Core assets (mallow bids/buys/settles) + SOL arriving in the wallet."""
 
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ import time
 
 import httpx
 
-from . import bids, notify, offers, opensea, store
+from . import bids, notify, offers, opensea, solana, store
 from .analyze import coll_info, log, parallel
 
 OBJKT = "https://data.objkt.com/v3/graphql"
@@ -271,6 +272,13 @@ def check(cfg: dict | None = None) -> list[dict]:
             pings += tzp
         except (RuntimeError, httpx.HTTPError) as e:
             log(f"wallet tezos: {e}")
+    sol = cfg.get("my_solana")
+    if sol:                                      # mallow + any Solana venue, 8 Dec 2026
+        try:
+            pings += solana.check(sol, st, cfg.get("sol_assets", []), cfg.get("min_sol", 0.01))
+        except Exception as e:                   # RPC down / rate limited: keep the old cursors, retry next tick
+            st["sol"] = copy.deepcopy(prev.get("sol", {}))
+            log(f"wallet solana: {e}")
     sent, keys = [], set()
     for key, title, text, click in pings:
         if key in keys:

@@ -91,6 +91,9 @@ DEFAULT_CONFIG = {
     # (all personal values live in the private SCOUT_STATE secret / local state/config.json, never in the repo)
     "my_wallet": "",
     "my_tezos": "",
+    "my_solana": "",             # Solana wallet (mallow): pings via public RPC, see solana.py
+    "sol_assets": [],            # [{"mint": ..., "label": ...}] Core assets to watch; own CreateV2 mints are added automatically
+    "min_sol": 0.01,             # ignore SOL arrivals below this (spam dust)
     # contracts not created by my_wallet on OpenSea; mute_mints when another watcher already pings their mints
     "my_contracts": [],
     "min_offer_eth": 0.001,      # ignore item offers below this (bot lowballs)

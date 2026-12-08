@@ -30,3 +30,5 @@ Primary-drop scout plus the wallet's own sale / bid pings, sent to the phone via
   - 6529 vote watch: d981556.
   - objkt non-JSON: 23ea508.
   - Never drop a ping on ntfy 429: 14df9e4.
+
+- **Solana / mallow (8 Dec 2026):** `solana.py` via public RPC (SOL_RPC_URL overrides). Pings when someone else signs a tx on an own Core asset (config `sol_assets` + own CreateV2 mints, auto-added) and when SOL >= `min_sol` arrives in `my_solana` from a tx the wallet did not sign. Fee-only touches with no recognisable instruction are skipped. Cursors in wallet_state.json["sol"]; first tick only sets cursors.
